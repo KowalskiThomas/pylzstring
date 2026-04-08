@@ -73,17 +73,27 @@ class BitString():
 		self.set_bit(self._bitlen, bit)
 
 	def append_value(self, value: int, bitcount: int):
+		start = self._bitlen
+		end = start + bitcount
+		needed_bytes = (end + 7) >> 3
+		bs = self._bs
+		if needed_bytes > len(bs):
+			bs += bytes(needed_bytes - len(bs))
+			self._bs = bs
 		for i in range(bitcount):
-			if (1 << i) & value:
-				self.append(1)
-			else:
-				self.append(0)
+			if (value >> i) & 1:
+				p = start + i
+				bs[p >> 3] |= 1 << (7 - (p & 7))
+		self._bitlen = end
 
 	def read_bits(self, count):
+		pos = self._pos
 		result = 0
+		bs = self._bs
 		for i in range(count):
-			result |= self.get_bit(self._pos + i) << i
-		self._pos += count
+			p = pos + i
+			result |= ((bs[p >> 3] >> (7 - (p & 7))) & 1) << i
+		self._pos = pos + count
 		return result
 
 	def read_chars(self, count):
